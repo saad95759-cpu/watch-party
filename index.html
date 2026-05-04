@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Watch Party</title>
+    <link rel="stylesheet" href="/watch-party/style.css" />
+  </head>
+  <body>
+    <!-- Lobby view -->
+    <section id="lobby" class="lobby" hidden>
+      <div class="lobby-card">
+        <h1 class="brand">Watch Party</h1>
+        <p class="tagline">Watch videos together, in sync.</p>
+        <label class="field">
+          <span>Your name</span>
+          <input id="lobby-name" type="text" placeholder="Guest" maxlength="40" autocomplete="nickname" />
+        </label>
+        <label class="field">
+          <span>Room password (optional)</span>
+          <input id="create-room-password" type="password" placeholder="Leave empty for open room" />
+        </label>
+        <button id="create-room-btn" class="btn btn-primary">Create new room</button>
+        <div class="divider"><span>or join</span></div>
+        <form id="join-form" class="join-row">
+          <input id="join-room-id" type="text" placeholder="Room ID or full URL" required />
+          <button type="submit" class="btn">Join</button>
+        </form>
+        <p id="lobby-error" class="lobby-error" hidden></p>
+        <p class="hint">Share the room URL to invite friends.</p>
+        <div class="divider"><span>admin</span></div>
+        <div class="admin-login-section">
+          <input id="admin-username" type="text" placeholder="Admin username" autocomplete="off" />
+          <input id="admin-password" type="password" placeholder="Admin password" autocomplete="off" />
+          <button id="admin-login-btn" type="button" class="btn">Admin Login</button>
+          <p id="admin-error" class="lobby-error" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Admin Dashboard view -->
+    <section id="admin-dashboard" class="admin-dashboard" hidden>
+      <header class="admin-header">
+        <h1 class="brand">Admin Dashboard</h1>
+        <div class="admin-header-actions">
+          <button id="admin-refresh-btn" type="button" class="btn btn-ghost">Refresh</button>
+          <button id="admin-logout-btn" type="button" class="btn">Logout</button>
+        </div>
+      </header>
+      <div class="admin-body">
+        <div id="admin-room-list" class="admin-room-list">
+          <p class="hint">Loading rooms...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Password Modal -->
+    <div id="password-modal" class="modal-overlay" hidden>
+      <div class="modal-card">
+        <h3>Room Password Required</h3>
+        <p class="hint">This room is password-protected.</p>
+        <input id="password-input" type="password" placeholder="Enter room password" />
+        <p id="password-error" class="lobby-error" hidden></p>
+        <div class="modal-actions">
+          <button id="password-cancel" type="button" class="btn">Cancel</button>
+          <button id="password-submit" type="button" class="btn btn-primary">Join</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Room view -->
+    <section id="room" class="room" hidden>
+      <header class="room-header">
+        <div class="room-id-block">
+          <span class="room-label">Room</span>
+          <span id="room-id-display" class="room-id"></span>
+          <span id="my-role-badge" class="role-badge"></span>
+          <span id="conn-status" class="conn-status" role="status" aria-live="polite">
+            <span id="conn-dot" class="conn-dot" aria-label="Connected"></span>
+          </span>
+        </div>
+        <div class="room-actions">
+          <button id="back-lobby-btn" class="btn btn-ghost" title="Leave room">Leave</button>
+          <button id="mic-btn" class="btn btn-ghost" title="Toggle microphone">&#127908; Mic</button>
+          <button id="copy-link-btn" class="btn btn-ghost" title="Copy room URL">Copy link</button>
+          <button id="toggle-chat-btn" class="btn btn-ghost chat-toggle" aria-label="Toggle panel">
+            Panel <span id="chat-badge" class="chat-badge" hidden>0</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="room-body">
+        <div class="stage">
+          <div class="player-shell">
+            <div id="player-mount" class="player-mount">
+              <div id="player-empty" class="player-empty">
+                <p>Paste a YouTube or MP4 URL below to start watching.</p>
+              </div>
+              <video id="mp4-player" class="player media-player" playsinline hidden></video>
+              <div id="yt-player" class="player yt-player" hidden></div>
+              <video id="rtc-player" class="player media-player" playsinline autoplay hidden></video>
+              <div id="player-overlay" class="player-overlay" hidden></div>
+              <div id="host-self-overlay" class="host-self-overlay" hidden>
+                You are sharing this stream.
+              </div>
+            </div>
+          </div>
+
+          <div id="source-bar" class="source-bar">
+            <form id="source-form" class="source-form">
+              <input id="source-url" type="url" placeholder="Paste YouTube or MP4 URL" />
+              <button type="submit" class="btn btn-primary">Load</button>
+            </form>
+            <div class="share-row">
+              <label class="file-btn btn">
+                Stream local file
+                <input id="local-file-input" type="file" accept="video/*" hidden />
+              </label>
+              <button id="share-screen-btn" class="btn">Share screen</button>
+              <button id="stop-share-btn" class="btn btn-danger" hidden>Stop sharing</button>
+            </div>
+          </div>
+
+          <div id="viewer-bar" class="source-bar" hidden>
+            <p class="viewer-hint">Only the Host or Admins can control playback. Suggest videos in the Votes tab.</p>
+          </div>
+        </div>
+
+        <aside id="chat-panel" class="chat-panel" aria-label="Sidebar">
+          <div class="chat-header">
+            <div class="panel-tabs">
+              <button class="panel-tab active" data-tab="chat" type="button">Chat</button>
+              <button class="panel-tab" data-tab="users" type="button">Users <span id="user-count" class="count-badge">0</span></button>
+              <button class="panel-tab" data-tab="votes" type="button">Votes <span id="vote-count" class="count-badge">0</span></button>
+            </div>
+            <button id="close-chat-btn" class="btn btn-ghost icon-btn" aria-label="Close panel">&#215;</button>
+          </div>
+
+          <div id="tab-chat" class="tab-content active-tab">
+            <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+            <div id="emoji-picker" class="picker-panel" hidden>
+              <div class="picker-tabs" id="emoji-tabs"></div>
+              <div class="picker-grid" id="emoji-grid"></div>
+            </div>
+            <div id="sticker-picker" class="picker-panel" hidden>
+              <div class="picker-tabs" id="sticker-tabs"></div>
+              <div class="picker-grid" id="sticker-grid"></div>
+            </div>
+            <form id="chat-form" class="chat-form">
+              <button type="button" id="emoji-btn" class="btn btn-ghost icon-btn" title="Emoji">&#128522;</button>
+              <button type="button" id="sticker-btn" class="btn btn-ghost icon-btn" title="Stickers">&#127912;</button>
+              <input id="chat-input" type="text" placeholder="Send a message" maxlength="1000" autocomplete="off" />
+              <button type="submit" class="btn btn-primary">Send</button>
+            </form>
+            <div id="muted-notice" class="muted-notice" hidden>You are muted and cannot send messages.</div>
+          </div>
+
+          <div id="tab-users" class="tab-content" hidden>
+            <div id="user-list" class="user-list"></div>
+          </div>
+
+          <div id="tab-votes" class="tab-content" hidden>
+            <div id="vote-list" class="vote-list"></div>
+            <form id="suggest-form" class="suggest-form">
+              <input id="suggest-url" type="url" placeholder="Suggest a video URL" />
+              <button type="submit" class="btn btn-primary">Suggest</button>
+            </form>
+            <div id="suggest-muted" class="muted-notice" hidden>Muted users cannot suggest videos.</div>
+          </div>
+        </aside>
+      </main>
+    </section>
+
+    <script src="/watch-party/socket.io/socket.io.js"></script>
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script src="/watch-party/main.js" type="module"></script>
+  </body>
+</html>
